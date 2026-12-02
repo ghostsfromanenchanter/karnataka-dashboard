@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karnataka village priority map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working field map for sales and distribution people - plain, exact, quick to read
+   IDEA: a printed territory map pinned to the regional office wall, with a village card clipped beside it
+   PICTURE: the whole state as village shapes coloured by segment, filling most of the first screen
+   COLOUR and TYPE: eight funnel tiers - blues for large villages, greys for small - on white / deep slate; Libre Franklin
+   LAYOUT: title + key numbers, then map left with the village card right; tables and reviews below */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12161c);--ink:light-dark(#16181b,#e9ecef);--mute:light-dark(#5d6670,#9aa4ae);
+--line:light-dark(#e3e6ea,#2a313a);--panel:light-dark(#f6f7f9,#1a2028);--map:light-dark(#f1f3f5,#0d1116);--acc:#0d7680;
+--ns:#e8833a;--t1:#08519c;--t2:#3182bd;--t3:#6baed6;--t4:#bdd7e7;--t5:light-dark(#525252,#b0b0b0);--t6:light-dark(#7f7f7f,#8c8c8c);--t7:light-dark(#a8a8a8,#666);--t8:light-dark(#d4d4d4,#454545)}
+.funnel{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:end}.step{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}.step .seg3{display:flex}.step .seg3 button{border-radius:0;margin-left:-1px}.step .seg3 button:first-child{border-radius:8px 0 0 8px;margin-left:0}.step .seg3 button:last-child{border-radius:0 8px 8px 0}.arrow{font-size:20px;color:var(--mute);padding-bottom:10px}
+.kpi.f b{font-size:24px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+h1{font-size:clamp(28px,3.6vw,44px);line-height:1.08;margin:0 0 8px;font-weight:800;text-wrap:balance;max-width:26ch}
+h2{font-size:22px;margin:0 0 12px;font-weight:800}
+.sub{color:var(--mute);max-width:70ch;margin:0}
+.kpis{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:16px}
+.kpi b{display:block;font-size:26px;font-weight:800;line-height:1.1}.kpi span{font-size:13px;color:var(--mute)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:18px 0 10px}
+label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}
+select,input[type=search],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{display:flex;gap:8px;align-items:center}.dot{width:12px;height:12px;border-radius:3px;flex:none}
+.chip.off{opacity:.45}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;min-height:44px}
+.check input{width:20px;height:20px}
+.search{position:relative}.hits{position:absolute;z-index:5;top:100%;left:0;right:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;margin-top:4px;max-height:280px;overflow:auto}
+.hits button{display:block;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line)}
+.hits small{color:var(--mute)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px}
+.fig{position:relative;min-height:560px;height:72vh;background:var(--map);border-radius:10px;overflow:hidden;touch-action:none}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;padding:0;font-size:20px;background:var(--bg)}
+.legend{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--bg) 92%,transparent);border-radius:8px;padding:8px 10px;font-size:13px;max-width:calc(100% - 80px)}
+.legend div{display:flex;gap:8px;align-items:center}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;display:none;white-space:nowrap}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
+.card{background:var(--panel);border-radius:10px;padding:16px;align-self:start}
+.card h3{font-size:22px;margin:0;line-height:1.15}
+.card .where{color:var(--mute);font-size:14px;margin:2px 0 12px}
+.big{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}.big b{font-size:44px;font-weight:800;line-height:1}
+.badge{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:600}
+.bars{margin:14px 0}.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
+.bar i{display:block;height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i s{display:block;height:100%;background:var(--acc)}
+.bar.h{font-weight:600}.bar.h i s{background:var(--ink)}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+dl{display:grid;grid-template-columns:auto auto;gap:4px 12px;margin:0;font-size:14px}dt{color:var(--mute)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rev{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.rev .opts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.rev textarea{width:100%;min-height:70px;resize:vertical}
+.note{font-size:13px;color:var(--mute)}
+.list{list-style:none;padding:0;margin:8px 0 0;font-size:14px}.list li{padding:6px 0;border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px}
+details{margin-top:8px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.scroll{overflow-x:auto}
+@media(max-width:980px){.wrap,.cols{grid-template-columns:minmax(0,1fr)}.fig{height:60vh;min-height:420px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.bar{grid-template-columns:7.5em minmax(0,1fr) 2.5em}}
+@media(prefers-reduced-motion:no-preference){.bar i s{transition:width .35s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <h1 id="title">Where rural distribution should grow next in Karnataka</h1>
+  <p class="sub">Every village is checked in order: is the population large, is there opportunity (growth and development), and is it easy to serve (access and connectivity)? Narrow down step by step below, click any village to see why it scored as it did, and tell us if that matches what you know on the ground.</p>
+  <div class="kpis" id="kpis"></div>
+</header>
+
+<main class="band" style="padding-top:0">
+  <div class="tools">
+    <div class="step" style="font-size:13px">View<div class="seg3" id="viewT"><button data-v="village">Villages</button><button data-v="district">Districts</button></div></div>
+    <label class="f" id="colourWrap">Colour by
+      <select id="colour">
+        <option value="seg">Segment (funnel tier)</option><option value="overall">Overall score</option><option value="dscore">District score</option>
+        <option value="population">Population</option><option value="opportunity">Opportunity</option><option value="serviceability">Serviceability</option><option value="p_growth">Growth pillar</option>
+        <option value="p_dev">Development pillar</option><option value="p_access">Access pillar</option>
+        <option value="p_conn">Connectivity pillar</option><option value="reviews">My reviews</option>
+      </select></label>
+    <label class="f">District<select id="district"><option value="">All districts</option></select></label>
+    <label class="f">Taluk<select id="taluk"><option value="">All taluks</option></select></label>
+    <label class="f search">Find a village<input id="q" type="search" placeholder="Type a village name" autocomplete="off"><div class="hits" id="hits" hidden></div></label>
+  </div>
+  <div class="tools" style="margin-top:0">
+    <div class="funnel" id="funnel">
+      <div class="step">1. Population<div class="seg3" data-k="pop"><button data-v="">All</button><button data-v="1">Large</button><button data-v="0">Small</button></div></div><span class="arrow" aria-hidden="true">→</span>
+      <div class="step">2. Opportunity<div class="seg3" data-k="opp"><button data-v="">All</button><button data-v="1">High</button><button data-v="0">Low</button></div></div><span class="arrow" aria-hidden="true">→</span>
+      <div class="step">3. Serviceability<div class="seg3" data-k="serv"><button data-v="">All</button><button data-v="1">Easy</button><button data-v="0">Hard</button></div></div>
+    </div>
+    <label class="check"><input type="checkbox" id="hideCity" checked> Hide villages inside a city outline (<span id="nCity">…</span> villages)</label>
+  </div>
+
+  <div class="wrap">
+    <div class="fig" id="fig">
+      <canvas id="cv"></canvas>
+      <div class="load" id="load">Loading village data…</div>
+      <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Show whole state" style="font-size:14px">All</button></div>
+      <div class="legend" id="legend"></div>
+      <div class="tip" id="tip"></div>
+    </div>
+    <aside class="card" id="card"><p class="note">Click a village on the map, pick one from the table below, or search by name.</p></aside>
+  </div>
+</main>
+
+<section class="band" style="padding-top:8px">
+  <div class="cols">
+    <div>
+      <h2 id="topTitle">Top villages</h2>
+      <div class="scroll"><table class="stack" id="top"></table></div>
+      <p class="note" style="margin-top:8px"><button id="dlList">Download this list (CSV)</button> <span id="dlMsg"></span></p>
+    </div>
+    <div>
+      <h2>Your reviews</h2>
+      <p class="note" id="revStatus"></p>
+      <div id="revSummary"></div>
+      <ul class="list" id="revList"></ul>
+      <p class="note"><button id="dlRev">Download my reviews (CSV)</button> <span id="dlRevMsg"></span></p>
+    </div>
+  </div>
+  <h2 style="margin-top:28px">District scores</h2>
+  <p class="note" style="max-width:70ch">Each district's score is the population-weighted average of its villages' overall scores, out of 100: every scored village counts in proportion to its people. City-fringe villages are left out. Click a district to zoom to it.</p>
+  <div class="scroll"><table class="stack" id="dtab"></table></div>
+  <details>
+    <summary>How the score works</summary>
+    <p class="sub">Each measure is turned into a percentile within Karnataka (100 = best; for distances and the number of hamlets, lower is better). Measures are averaged into five pillars, which make three dimensions: <b>Population</b> (people and density, 2025); <b>Opportunity</b> = Growth (new buildings 2015–20, night-light growth 2016–19 to 2023–25) and Development (night-time light per built-up hectare); <b>Serviceability</b> = Access (distance to the nearest town or city edge, to the nearest haat or mandi village, number of hamlets) and Connectivity (local road density, road junctions, main roads). The overall score is a geometric mean of the three, weighted equally, so a village needs all three: a big market that is very hard to reach cannot top the list. Segments follow a funnel: each village is split at the middle (50) on population first, then opportunity, then serviceability, giving eight tiers; tier 1 is large, high-opportunity and easy to serve. Sources: GHSL population and built-up (EU JRC), VIIRS night lights, PMGSY roads, OpenStreetMap, Census 2011 markets, LGD village boundaries. Uninhabited villages are not scored.</p>
+  </details>
+</section>
+
+<script>
+{
+const TL=["Large population","Small population"],OL=["High opportunity","Low opportunity"],SL=["Easy to serve","Hard to serve"];
+const SEG=[null];for(let t=1;t<=8;t++){const b=t-1;SEG.push([`Tier ${t}`,`${TL[b>>2&1]} · ${OL[b>>1&1]} · ${SL[b&1]}`,`--t${t}`])}
+const SEQ=["#ffffcc","#a1dab4","#41b6c4","#2c7fb8","#253494"];
+const DB=[50,60,70,80];let DS=new Map(),DL=null,hoverD="",selD="";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=(v,d=0)=>v==null?"–":Number(v).toLocaleString("en-IN",{maximumFractionDigits:d,minimumFractionDigits:d});
+const probe=document.createElement("i");probe.style.display="none";document.body.appendChild(probe);
+let CC={};const css=n=>CC[n]??=(probe.style.color=`var(${n})`,getComputedStyle(probe).color);
+const reTheme=()=>{CC={};draw()};
+new MutationObserver(reTheme).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","class","style"]});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",reTheme);
+let V=[],F={},G=[],BB,grid={},view={s:1,x:0,y:0},sel=-1,hover=-1,reviews=new Map(),revDocs=[],db=null,me=null,user=null,downloads=null;
+const st={view:"village",colour:"seg",district:"",taluk:"",f:{pop:"",opp:"",serv:""},hideCity:true};
+const cv=$("cv"),ctx=cv.getContext("2d"),fig=$("fig");
+const COS=Math.cos(15*Math.PI/180);
+
+async function getJSON(u,label){
+  const r=await fetch(u);const rd=r.body.getReader();const parts=[];let n=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;$("load").textContent=`Loading ${label}… ${(n/1e6).toFixed(1)} MB`}
+  const b=new Uint8Array(n);let o=0;for(const p of parts){b.set(p,o);o+=p.length}
+  return JSON.parse(new TextDecoder().decode(b));
+}
+
+function build(vj,sj){
+  F=Object.fromEntries(vj.fields.map((f,i)=>[f,i]));
+  const Q=sj.q;let minx=1e9,miny=1e9,maxx=-1e9,maxy=-1e9;
+  V=vj.rows.map((r,i)=>{const o={};for(const k in F)o[k]=r[F[k]];
+    const rings=[];let bx0=1e9,by0=1e9,bx1=-1e9,by1=-1e9;
+    for(const d of sj.geoms[i]){const a=new Float32Array(d.length);let x=0,y=0;
+      for(let j=0;j<d.length;j+=2){x+=d[j];y+=d[j+1];const X=x/Q*COS,Y=-y/Q;a[j]=X;a[j+1]=Y;
+        if(X<bx0)bx0=X;if(X>bx1)bx1=X;if(Y<by0)by0=Y;if(Y>by1)by1=Y}
+      rings.push(a)}
+    o.rings=rings;o.bb=[bx0,by0,bx1,by1];
+    const p=new Path2D();for(const a of rings){p.moveTo(a[0],a[1]);for(let j=2;j<a.length;j+=2)p.lineTo(a[j],a[j+1]);p.closePath()}
+    o.path=p;if(bx0<minx)minx=bx0;if(by0<miny)miny=by0;if(bx1>maxx)maxx=bx1;if(by1>maxy)maxy=by1;
+    o.cx=(bx0+bx1)/2;o.cy=(by0+by1)/2;return o});
+  BB=[minx,miny,maxx,maxy];
+  V.forEach((v,i)=>{const[a,b,c,d]=v.bb;for(let gx=Math.floor(a*20);gx<=Math.floor(c*20);gx++)for(let gy=Math.floor(b*20);gy<=Math.floor(d*20);gy++)(grid[gx+","+gy]??=[]).push(i)});
+}
+
+function visible(v){if(st.hideCity&&v.in_city)return false;if(st.district&&v.district!==st.district)return false;if(st.taluk&&v.taluk!==st.taluk)return false;
+  if(v.seg==null)return false;
+  const ck=(k,x)=>st.f[k]===""||(st.f[k]==="1")===(x>=50);
+  return ck("pop",v.population)&&ck("opp",v.opportunity)&&ck("serv",v.serviceability)}
+function colourOf(v){
+  if(v.uninhabited||v.overall==null)return css("--ns");
+  if(st.colour==="seg")return css(SEG[v.seg][2]);
+  if(st.colour==="reviews"){const r=reviews.get(v.code);if(!r)return css("--line");const c=tally(r);
+    return c.lower>c.right&&c.lower>=c.higher?"#d7301f":c.higher>c.right?"#2c7fb8":"#1a9850"}
+  if(st.colour==="dscore"){const d=DS.get(v.district);if(!d)return css("--line");let k=0;while(k<4&&d.score>=DB[k])k++;return SEQ[k]}
+  const x=v[st.colour];return x==null?css("--line"):SEQ[Math.min(4,Math.floor(x/20))];
+}
+
+function fit(bb){const W=fig.clientWidth,H=fig.clientHeight,pad=24;const s=Math.min((W-2*pad)/(bb[2]-bb[0]),(H-2*pad)/(bb[3]-bb[1]));
+  view={s,x:W/2-s*(bb[0]+bb[2])/2,y:H/2-s*(bb[1]+bb[3])/2}}
+
+let raf=0;function draw(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;paint()})}
+function paint(){
+  const dpr=devicePixelRatio||1,W=fig.clientWidth,H=fig.clientHeight;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+  if(!V.length)return;
+  const s=view.s*dpr;ctx.setTransform(s,0,0,s,view.x*dpr,view.y*dpr);
+  const x0=-view.x/view.s,y0=-view.y/view.s,x1=x0+W/view.s,y1=y0+H/view.s;
+  if(st.view==="district"){paintDistricts(x0,y0,x1,y1);return}
+  const dim=css("--line"),groups=new Map();const faded=[];
+  for(let i=0;i<V.length;i++){const v=V[i],b=v.bb;if(b[2]<x0||b[0]>x1||b[3]<y0||b[1]>y1)continue;
+    if(v.overall==null){if((!st.district||v.district===st.district)&&(!st.taluk||v.taluk===st.taluk)){const c=css("--ns");(groups.get(c)??groups.set(c,[]).get(c)).push(v)}else faded.push(v);continue}
+    if(!visible(v)){faded.push(v);continue}
+    const c=colourOf(v);(groups.get(c)??groups.set(c,[]).get(c)).push(v)}
+  ctx.globalAlpha=.55;ctx.fillStyle=dim;for(const v of faded)ctx.fill(v.path);ctx.globalAlpha=1;
+  for(const[c,arr]of groups){ctx.fillStyle=c;for(const v of arr)ctx.fill(v.path)}
+  if(view.s>60){ctx.strokeStyle=css("--map");ctx.lineWidth=0.6/view.s;for(const arr of groups.values())for(const v of arr)ctx.stroke(v.path)}
+  for(const[i,w,c]of[[hover,1.5,css("--ink")],[sel,3,css("--ink")]]){if(i<0)continue;ctx.lineWidth=w/view.s;ctx.strokeStyle=c;ctx.stroke(V[i].path)}
+}
+
+function dColour(d){const x=DS.get(d);if(!x)return css("--line");let k=0;while(k<4&&x.score>=DB[k])k++;return SEQ[k]}
+function paintDistricts(x0,y0,x1,y1){const groups=new Map();
+  for(const v of V){const b=v.bb;if(b[2]<x0||b[0]>x1||b[3]<y0||b[1]>y1)continue;const c=dColour(v.district);(groups.get(c)??groups.set(c,[]).get(c)).push(v)}
+  ctx.lineWidth=0.8/view.s;
+  for(const[c,arr]of groups){ctx.fillStyle=c;ctx.strokeStyle=c;for(const v of arr){ctx.fill(v.path);ctx.stroke(v.path)}}
+  for(const[d,a]of[[hoverD,.14],[selD,.28]]){if(!d)continue;ctx.fillStyle=css("--ink");ctx.globalAlpha=a;for(const v of V)if(v.district===d)ctx.fill(v.path);ctx.globalAlpha=1}
+  if(DL){ctx.strokeStyle=css("--ink");ctx.lineWidth=1.3/view.s;ctx.lineJoin="round";ctx.stroke(DL)}
+  const dpr=devicePixelRatio||1;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign="center";ctx.lineJoin="round";
+  const fs=view.s>140?13:11;
+  for(const[d,x]of DS){const px=view.x+view.s*x.cx,py=view.y+view.s*x.cy;if(px<0||py<0||px>fig.clientWidth||py>fig.clientHeight)continue;
+    ctx.font=`600 ${fs}px "Libre Franklin",system-ui,sans-serif`;ctx.lineWidth=3.5;ctx.strokeStyle="rgba(255,255,255,.9)";ctx.fillStyle="#111";
+    ctx.strokeText(d,px,py);ctx.fillText(d,px,py);ctx.font=`${fs}px "Libre Franklin",system-ui,sans-serif`;
+    const t=fmt(x.score,1);ctx.strokeText(t,px,py+fs+2);ctx.fillText(t,px,py+fs+2)}}
+function pick(px,py){const x=(px-view.x)/view.s,y=(py-view.y)/view.s;const cell=grid[Math.floor(x*20)+","+Math.floor(y*20)]||[];
+  for(const i of cell){const v=V[i],b=v.bb;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;let inside=false;
+    for(const a of v.rings){for(let j=0,k=a.length-2;j<a.length;k=j,j+=2){const yi=a[j+1],yj=a[k+1];
+      if((yi>y)!==(yj>y)&&x<(a[k]-a[j])*(y-yi)/(yj-yi)+a[j])inside=!inside}}
+    if(inside)return i}
+  return -1}
+
+/* ---- interaction ---- */
+let drag=null;const pts=new Map();
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.offsetX,e.offsetY]);drag={x:e.offsetX,y:e.offsetY,moved:0};cv.style.cursor="grabbing"});
+cv.addEventListener("pointermove",e=>{
+  if(pts.has(e.pointerId)&&pts.size===2){const old=[...pts.values()];pts.set(e.pointerId,[e.offsetX,e.offsetY]);const nw=[...pts.values()];
+    const d0=Math.hypot(old[0][0]-old[1][0],old[0][1]-old[1][1]),d1=Math.hypot(nw[0][0]-nw[1][0],nw[0][1]-nw[1][1]);
+    if(d0>0)zoomAt((nw[0][0]+nw[1][0])/2,(nw[0][1]+nw[1][1])/2,d1/d0);drag=null;return}
+  if(drag&&pts.has(e.pointerId)){const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;drag.moved+=Math.abs(dx)+Math.abs(dy);view.x+=dx;view.y+=dy;drag.x=e.offsetX;drag.y=e.offsetY;pts.set(e.pointerId,[e.offsetX,e.offsetY]);draw();return}
+  const i=pick(e.offsetX,e.offsetY);const t=$("tip");
+  if(st.view==="district"){const d=i<0?"":V[i].district;if(d!==hoverD){hoverD=d;draw()}if(!d||!DS.get(d)){t.style.display="none";return}
+    const x=DS.get(d);t.textContent=`${d} · district score ${fmt(x.score,1)} · rank ${x.rank} of ${DS.size}`;
+    t.style.display="block";t.style.left=Math.min(e.offsetX+14,fig.clientWidth-t.offsetWidth-6)+"px";t.style.top=(e.offsetY+14)+"px";return}
+  if(i!==hover){hover=i;draw()}
+  if(i<0){t.style.display="none";return}
+  const v=V[i];t.textContent=v.overall==null?`${v.name} · not scored (uninhabited)`:`${v.name} · ${v.taluk} · score ${fmt(v.overall)} · ${SEG[v.seg][0]}: ${SEG[v.seg][1]}`;
+  t.style.display="block";t.style.left=Math.min(e.offsetX+14,fig.clientWidth-t.offsetWidth-6)+"px";t.style.top=(e.offsetY+14)+"px"});
+cv.addEventListener("pointerup",e=>{pts.delete(e.pointerId);cv.style.cursor="grab";if(drag&&drag.moved<6){const i=pick(e.offsetX,e.offsetY);if(i>=0){if(st.view==="district")selectDistrict(V[i].district);else select(i,false)}}drag=null});
+cv.addEventListener("pointerleave",()=>{hover=-1;hoverD="";$("tip").style.display="none";draw()});
+cv.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e.offsetX,e.offsetY,Math.exp(-e.deltaY*0.0015))},{passive:false});
+function zoomAt(px,py,f){const s=Math.max(20,Math.min(view.s*f,20000));f=s/view.s;view.x=px-(px-view.x)*f;view.y=py-(py-view.y)*f;view.s=s;draw()}
+$("zin").onclick=()=>zoomAt(fig.clientWidth/2,fig.clientHeight/2,1.6);
+$("zout").onclick=()=>zoomAt(fig.clientWidth/2,fig.clientHeight/2,1/1.6);
+$("zreset").onclick=()=>{fitFilter();draw()};
+new ResizeObserver(()=>draw()).observe(fig);
+
+function fitFilter(){const vs=V.filter(v=>(!st.district||v.district===st.district)&&(!st.taluk||v.taluk===st.taluk));
+  if(!vs.length)return fit(BB);const b=[1e9,1e9,-1e9,-1e9];for(const v of vs){b[0]=Math.min(b[0],v.bb[0]);b[1]=Math.min(b[1],v.bb[1]);b[2]=Math.max(b[2],v.bb[2]);b[3]=Math.max(b[3],v.bb[3])}fit(b)}
+
+/* ---- controls ---- */
+$("colour").onchange=e=>{st.colour=e.target.value;legend();draw()};
+$("district").onchange=e=>{st.district=e.target.value;st.taluk="";fillTaluks();fitFilter();refresh();if(st.view==="district"){if(st.district)selectDistrict(st.district,true);else{selD="";setView("district")}}};
+$("taluk").onchange=e=>{st.taluk=e.target.value;fitFilter();refresh()};
+$("hideCity").onchange=e=>{st.hideCity=e.target.checked;refresh()};
+function fillDistricts(){const ds=[...new Set(V.map(v=>v.district))].filter(Boolean).sort();
+  $("district").insertAdjacentHTML("beforeend",ds.map(d=>`<option>${esc(d)}</option>`).join(""))}
+function fillTaluks(){const ts=[...new Set(V.filter(v=>!st.district||v.district===st.district).map(v=>v.taluk))].filter(Boolean).sort();
+  $("taluk").innerHTML=`<option value="">All taluks</option>`+ts.map(t=>`<option>${esc(t)}</option>`).join("")}
+function setView(v){st.view=v;document.querySelectorAll("#viewT button").forEach(b=>{const on=b.dataset.v===v;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  const vil=v==="village";$("colourWrap").style.display=vil?"":"none";$("funnel").style.display=vil?"":"none";$("hideCity").closest("label").style.display=vil?"":"none";
+  hover=-1;hoverD="";if(vil){selD="";if(sel>=0)card(V[sel]);else $("card").innerHTML=`<p class="note">Click a village on the map, pick one from the table below, or search by name.</p>`}
+  else{if(st.district)selectDistrict(st.district,true);else $("card").innerHTML=`<p class="note">Click a district on the map, or in the district table below, to see its score and its villages.</p>`}
+  legend();draw()}
+function selectDistrict(d,keepView){const x=DS.get(d);if(!x)return;selD=d;
+  if(!keepView){st.district=d;st.taluk="";$("district").value=d;fillTaluks();fitFilter();refresh()}
+  const vs=V.filter(v=>v.district===d&&v.overall!=null&&!v.in_city);
+  const a=vs.filter(v=>v.population>=50),b=a.filter(v=>v.opportunity>=50),c=b.filter(v=>v.serviceability>=50);
+  const top=vs.slice().sort((p,q)=>p.rank-q.rank).slice(0,5);
+  const el=$("card");el.innerHTML=`<h3>${esc(d)}</h3><p class="where">District</p>
+   <div class="big"><b>${fmt(x.score,1)}</b><span>district score · rank ${x.rank} of ${DS.size}</span></div>
+   <p class="note">Population-weighted average of its villages' overall scores (city-fringe villages left out).</p>
+   <dl style="margin-top:12px"><dt>Villages scored</dt><dd>${fmt(x.n)}</dd><dt>Rural people (2025)</dt><dd>${fmt(x.pop/1e5,1)} lakh</dd>
+   <dt>Large population</dt><dd>${fmt(a.length)}</dd><dt>…and high opportunity</dt><dd>${fmt(b.length)}</dd><dt>…and easy to serve (tier 1)</dt><dd>${fmt(c.length)}</dd></dl>
+   <p style="margin:14px 0 4px"><b>Top villages</b></p><ul class="list" id="dtop"></ul>
+   <p><button id="toVil" class="on">See its villages</button></p>`;
+  const ul=$("dtop");for(const v of top){const li=document.createElement("li");li.textContent=`${v.name} (${v.taluk}) · ${fmt(v.overall)} · ${SEG[v.seg][0]}`;li.style.cursor="pointer";li.onclick=()=>{setView("village");select(V.indexOf(v),true)};ul.appendChild(li)}
+  $("toVil").onclick=()=>setView("village");draw()}
+function segChips(){document.querySelectorAll("#funnel .seg3").forEach(g=>{const k=g.dataset.k;
+  g.querySelectorAll("button").forEach(b=>{const on=b.dataset.v===st.f[k];b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);
+    b.onclick=()=>{st.f[k]=b.dataset.v;segChips();refresh()}})})}
+function legend(){let h="";
+  if(st.view==="district"){$("legend").innerHTML=`<div style="gap:2px">${SEQ.map(c=>`<span class="dot" style="background:${c};width:28px"></span>`).join("")}</div><div style="justify-content:space-between"><span>&lt;50</span><span>District score (out of 100)</span><span>80+</span></div><div class="note">Labels show each district's score. Click a district for details.</div>`;return}
+  if(st.colour==="seg")h=SEG.slice(1).map(s=>`<div><span class="dot" style="background:var(${s[2]})"></span><span><b>${s[0]}</b> ${s[1]}</span></div>`).join("");
+  else if(st.colour==="reviews")h=`<div><span class="dot" style="background:#1a9850"></span>Reviewed: looks right</div><div><span class="dot" style="background:#d7301f"></span>Reviewers say score too high</div><div><span class="dot" style="background:#2c7fb8"></span>Reviewers say score too low</div>`;
+  else if(st.colour==="dscore")h=`<div style="gap:2px">${SEQ.map(c=>`<span class="dot" style="background:${c};width:28px"></span>`).join("")}</div><div style="justify-content:space-between"><span>&lt;50</span><span>District score</span><span>80+</span></div>`;
+  else h=`<div style="gap:2px">${SEQ.map((c,i)=>`<span class="dot" style="background:${c};width:28px"></span>`).join("")}</div><div style="justify-content:space-between"><span>0</span><span>${esc($("colour").selectedOptions[0].text)} (percentile)</span><span>100</span></div>`;
+  $("legend").innerHTML=h+`<div class="note">Faded: outside your filters · <span class="dot" style="background:var(--ns);display:inline-block;vertical-align:-1px"></span> orange: not scored (uninhabited)</div>`}
+
+const q=$("q"),hits=$("hits");
+q.oninput=()=>{const t=q.value.trim().toLowerCase();if(t.length<2){hits.hidden=true;return}
+  const m=[];for(let i=0;i<V.length&&m.length<12;i++)if(V[i].name&&V[i].name.toLowerCase().includes(t))m.push(i);
+  hits.innerHTML=m.length?m.map(i=>`<button data-i="${i}">${esc(V[i].name)} <small>${esc(V[i].taluk)}, ${esc(V[i].district)}</small></button>`).join(""):`<p class="note" style="padding:8px">No village by that name</p>`;
+  hits.hidden=false;hits.querySelectorAll("button").forEach(b=>b.onclick=()=>{select(+b.dataset.i,true);hits.hidden=true;q.value=""})};
+document.addEventListener("click",e=>{if(!e.target.closest(".search"))hits.hidden=true});
+
+/* ---- summaries ---- */
+function inFilter(){return V.filter(visible)}
+function refresh(){const vs=inFilter();kpis();topTable(vs);legend();draw()}
+function districtScores(){const m=new Map();
+  for(const v of V){if(v.overall==null||v.in_city)continue;const w=Math.max(1,v.pop||0);const r=m.get(v.district)||{w:0,s:0,n:0};r.w+=w;r.s+=w*v.overall;r.n++;m.set(v.district,r)}
+  const arr=[...m].map(([d,r])=>({d,score:r.s/r.w,pop:r.w,n:r.n})).sort((a,b)=>b.score-a.score);arr.forEach((x,i)=>x.rank=i+1);
+  DS=new Map(arr.map(x=>[x.d,x]));
+  const c=new Map();for(const v of V){if(!DS.has(v.district))continue;const w=Math.max(1,v.pop||0);const r=c.get(v.district)||{x:0,y:0,w:0};r.x+=w*v.cx;r.y+=w*v.cy;r.w+=w;c.set(v.district,r)}
+  for(const[d,r]of c){DS.get(d).cx=r.x/r.w;DS.get(d).cy=r.y/r.w}
+  $("dtab").innerHTML=`<thead><tr><th class="n">Rank</th><th>District</th><th class="n">District score</th><th></th><th class="n">Villages scored</th><th class="n">Rural people (lakh)</th></tr></thead><tbody>`+
+   arr.map(x=>`<tr data-d="${esc(x.d)}" tabindex="0"><td class="n">${x.rank}</td><td>${esc(x.d)}</td><td class="n"><b>${fmt(x.score,1)}</b></td><td style="width:30%"><div class="bar" style="grid-template-columns:minmax(0,1fr);margin:0"><i><s style="width:${x.score}%"></s></i></div></td><td class="n">${fmt(x.n)}</td><td class="n">${fmt(x.pop/1e5,1)}</td></tr>`).join("")+`</tbody>`;
+  $("dtab").querySelectorAll("tbody tr").forEach(r=>{const go=()=>{st.district=r.dataset.d;st.taluk="";$("district").value=st.district;fillTaluks();fitFilter();refresh();if(st.view==="district")selectDistrict(st.district,true);fig.scrollIntoView({behavior:"smooth",block:"start"})};r.onclick=go;r.onkeydown=e=>{if(e.key==="Enter")go()}})}
+function kpis(){const area=st.taluk?`${st.taluk} taluk`:st.district?`${st.district} district`:"Karnataka";
+  const base=V.filter(v=>v.overall!=null&&!(st.hideCity&&v.in_city)&&(!st.district||v.district===st.district)&&(!st.taluk||v.taluk===st.taluk));
+  const a=base.filter(v=>v.population>=50),b=a.filter(v=>v.opportunity>=50),c=b.filter(v=>v.serviceability>=50);
+  const ppl=x=>fmt(x.reduce((s,v)=>s+(v.pop||0),0)/1e5,1)+" lakh people";
+  $("kpis").innerHTML=[[base,`villages scored (${esc(area)})`],[a,"have a large population"],[b,"…and high opportunity"],[c,"…and are easy to serve (tier 1)"]]
+    .map(([x,s],i)=>`${i?'<span class="arrow" aria-hidden="true">→</span>':""}<div class="kpi f"><b>${fmt(x.length)}</b><span>${s} · ${ppl(x)}</span></div>`).join("")
+    +(st.district&&DS.get(st.district)?`<div class="kpi f" style="margin-left:auto"><b>${fmt(DS.get(st.district).score,1)}</b><span>district score · rank ${DS.get(st.district).rank} of ${DS.size}</span></div>`:"")}
+function topTable(vs){const top=vs.filter(v=>v.overall!=null).sort((a,b)=>a.rank-b.rank).slice(0,25);
+  $("topTitle").textContent=`Top ${top.length} villages in view`;
+  $("top").innerHTML=`<thead><tr><th class="n">#</th><th class="n">State rank</th><th>Village</th><th>Taluk</th><th>District</th><th class="n">Score</th><th>Tier</th><th class="n">Reviews</th></tr></thead><tbody>`+
+   top.map((v,i)=>`<tr data-c="${v.code}" tabindex="0"><td class="n">${i+1}</td><td class="n">${fmt(v.rank)}</td><td>${esc(v.name)}</td><td>${esc(v.taluk)}</td><td>${esc(v.district)}</td><td class="n">${fmt(v.overall)}</td><td>${SEG[v.seg][0]}</td><td class="n">${reviews.get(v.code)?.length||""}</td></tr>`).join("")+`</tbody>`;
+  $("top").querySelectorAll("tbody tr").forEach(r=>{const go=()=>select(V.findIndex(v=>v.code===+r.dataset.c),true);r.onclick=go;r.onkeydown=e=>{if(e.key==="Enter")go()}})}
+
+/* ---- village card ---- */
+function select(i,zoom){if(i<0)return;sel=i;const v=V[i];
+  if(zoom){const s=Math.max(view.s,900);view.s=s;view.x=fig.clientWidth/2-s*v.cx;view.y=fig.clientHeight/2-s*v.cy}
+  card(v);draw();if(innerWidth<980)$("card").scrollIntoView({behavior:"smooth",block:"start"})}
+function bar(l,x,h){return `<div class="bar ${h?"h":""}"><span>${l}</span><i><s style="width:${x??0}%"></s></i><em>${fmt(x)}</em></div>`}
+function card(v){const el=$("card");
+  if(v.overall==null){el.innerHTML=`<h3>${esc(v.name)}</h3><p class="where">${esc(v.taluk)}, ${esc(v.district)}</p><p>Not scored: no buildings or people found here (uninhabited village).</p>`;return}
+  const s=SEG[v.seg];const total=V.filter(x=>x.overall!=null).length;
+  el.innerHTML=`<h3>${esc(v.name)}</h3><p class="where">${esc(v.taluk)} taluk, ${esc(v.district)}${DS.get(v.district)?` · district score ${fmt(DS.get(v.district).score,1)}`:""}</p>
+  <div class="big"><b>${fmt(v.overall)}</b><span>rank ${fmt(v.rank)} of ${fmt(total)}</span></div>
+  <p class="badge"><span class="dot" style="background:var(${s[2]})"></span>${s[0]}: ${s[1]}</p>
+  ${v.in_city?`<p class="note">Inside a city outline: likely already reached through urban distribution.</p>`:""}
+  <p class="note">Stays in the state's top 20% in ${fmt((v.stable||0)*100)}% of 300 alternative weightings.</p>
+  <div class="bars">${bar("1. Population",v.population,1)}${bar("2. Opportunity",v.opportunity,1)}${bar("Growth",v.p_growth)}${bar("Development",v.p_dev)}
+  ${bar("3. Serviceability",v.serviceability,1)}${bar("Access",v.p_access)}${bar("Connectivity",v.p_conn)}</div>
+  <dl><dt>People (2025 estimate)</dt><dd>${fmt(v.pop)}</dd><dt>People per km²</dt><dd>${fmt(v.density)}</dd>
+  <dt>To nearest town or city edge</dt><dd>${fmt(v.town_km,1)} km</dd><dt>To nearest haat / mandi village</dt><dd>${fmt(v.market_km,1)} km</dd>
+  <dt>Hamlets (habitations)</dt><dd>${fmt(v.habitations)}</dd><dt>Night light per built-up ha</dt><dd>${fmt(v.nl_ha,1)}</dd>
+  <dt>Night-light growth</dt><dd>${fmt(v.nl_growth)}%</dd><dt>New buildings 2015–20</dt><dd>${fmt(v.built_growth)}%</dd>
+  <dt>Local roads per km²</dt><dd>${fmt(v.pmgsy_road,2)} km</dd><dt>Main roads per km²</dt><dd>${fmt(v.osm_road,2)} km</dd></dl>
+  <div class="rev"><b>Does this score match what you know?</b>
+  <div class="opts">${[["right","Looks right"],["higher","Should be higher"],["lower","Should be lower"],["unsure","Don't know it"]].map(([k,l])=>`<button data-v="${k}">${l}</button>`).join("")}</div>
+  <textarea id="rnote" placeholder="Why? e.g. big weekly market here, or road washed out every monsoon"></textarea>
+  <p><button id="rsave" class="on" disabled>Save review</button> <span class="note" id="rmsg"></span></p>
+  <ul class="list" id="rlist"></ul></div>`;
+  let pickv=null;const mine=me?reviews.get(v.code)?.find(r=>r.uid===me):null;
+  const opts=el.querySelectorAll(".opts button");
+  const setPick=k=>{pickv=k;opts.forEach(b=>b.classList.toggle("on",b.dataset.v===k));$("rsave").disabled=!db||!pickv};
+  opts.forEach(b=>b.onclick=()=>setPick(b.dataset.v));
+  if(mine){setPick(mine.verdict);$("rnote").value=mine.note||""}
+  if(!db){$("rmsg").textContent="Reviews can't be saved in this view.";}
+  $("rsave").onclick=()=>saveReview(v,pickv,$("rnote").value.trim());
+  revList(v)}
+async function revList(v){const ul=$("rlist");if(!ul)return;const r=(reviews.get(v.code)||[])[0];
+  ul.innerHTML="";const li=document.createElement("li");li.className=r?"":"note";
+  li.textContent=r?`Your review: ${({right:"Looks right",higher:"Should be higher",lower:"Should be lower",unsure:"Don't know it"})[r.verdict]||r.verdict}${r.note?" – "+r.note:""}`:"You haven't reviewed this village yet.";ul.appendChild(li)}
+async function saveReview(v,verdict,note){if(!verdict)return;
+  const r={code:v.code,name:v.name,taluk:v.taluk,district:v.district,verdict,note:note.slice(0,1000),uid:"me",score:v.overall,segment:`${SEG[v.seg][0]}: ${SEG[v.seg][1]}`,at:new Date().toISOString()};
+  revDocs=revDocs.filter(x=>x.code!==v.code);revDocs.push(r);persist();$("rmsg").textContent="Saved in this browser. Download your reviews below and send them in.";revList(v)}
+function persist(){try{localStorage.setItem("rmp_reviews_v1",JSON.stringify(revDocs))}catch(e){}
+  reviews=new Map(revDocs.map(r=>[r.code,[r]]));showReviews();topTable(inFilter());if(st.colour==="reviews")draw()}
+
+/* ---- shared reviews ---- */
+function tally(rs){const c={right:0,higher:0,lower:0,unsure:0};for(const r of rs)c[r.verdict]=(c[r.verdict]||0)+1;return c}
+function startReviews(){db={};me="me";
+  try{revDocs=JSON.parse(localStorage.getItem("rmp_reviews_v1")||"[]")}catch(e){revDocs=[]}
+  if(!Array.isArray(revDocs))revDocs=[];persist()}
+async function showReviews(){const c=tally(revDocs);
+  $("revStatus").textContent=revDocs.length?`You have reviewed ${fmt(revDocs.length)} village${revDocs.length===1?"":"s"}. They are saved in this browser only: download them and send the file to the project team.`:"Open a village and tell us whether its score looks right. Reviews are saved in this browser; download them when you're done and send the file to the project team.";
+  $("revSummary").innerHTML=revDocs.length?[["Looks right",c.right,"#1a9850"],["Should be higher",c.higher,"#2c7fb8"],["Should be lower",c.lower,"#d7301f"],["Don't know it",c.unsure,"#999"]]
+    .map(([l,n,col])=>`<div class="bar"><span>${l}</span><i><s style="width:${100*n/revDocs.length}%;background:${col}"></s></i><em>${n}</em></div>`).join(""):"";
+  const last=[...revDocs].sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,8);
+
+  const ul=$("revList");ul.innerHTML="";for(const r of last){const li=document.createElement("li");
+    li.textContent=`${r.name} (${r.taluk}) — ${({right:"looks right",higher:"should be higher",lower:"should be lower",unsure:"doesn't know it"})[r.verdict]||""}${r.note?": "+r.note:""}`;
+    li.style.cursor="pointer";li.onclick=()=>select(V.findIndex(v=>v.code===r.code),true);ul.appendChild(li)}}
+const csvq=x=>{const s=String(x??"");return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
+function save(name,rows,msg){const blob=new Blob(["\ufeff"+rows.map(r=>r.map(csvq).join(",")).join("\n")],{type:"text/csv"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$(msg).textContent=""}
+$("dlRev").onclick=()=>save("village_reviews.csv",[["village_code","village","taluk","district","score","segment","verdict","note","saved_at"],...revDocs.map(r=>[r.code,r.name,r.taluk,r.district,r.score,r.segment,r.verdict,r.note,r.at])],"dlRevMsg");
+$("dlList").onclick=()=>save("villages_in_view.csv",[["rank","village_code","village","taluk","district","score","tier","tier_description","population_score","opportunity_score","serviceability_score","people_2025","town_km","market_km"],...inFilter().filter(v=>v.overall!=null).sort((a,b)=>a.rank-b.rank).map(v=>[v.rank,v.code,v.name,v.taluk,v.district,v.overall,SEG[v.seg][0],SEG[v.seg][1],v.population,v.opportunity,v.serviceability,v.pop,v.town_km,v.market_km])],"dlMsg");
+
+/* ---- start ---- */
+(async()=>{try{
+  const [vj,sj]=[await getJSON("villages.json","village scores"),await getJSON("shapes.json","village boundaries")];
+  build(vj,sj);$("load").remove();$("nCity").textContent=fmt(V.filter(v=>v.in_city).length);
+  districtScores();fillDistricts();fillTaluks();segChips();fit(BB);refresh();
+  document.querySelectorAll("#viewT button").forEach(b=>b.onclick=()=>setView(b.dataset.v));setView("village");
+  try{const dj=await (await fetch("districts.json")).json();const p=new Path2D();
+    for(const d of dj.lines){let x=0,y=0;for(let j=0;j<d.length;j+=2){x+=d[j];y+=d[j+1];const X=x/dj.q*COS,Y=-y/dj.q;j?p.lineTo(X,Y):p.moveTo(X,Y)}}DL=p;draw()}catch(e){}
+}catch(e){$("load").textContent="The village data could not be loaded. Reload the page to try again."}})();
+startReviews();
+}
+</script>
+</body>
+</html>
