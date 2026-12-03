@@ -46,6 +46,13 @@ button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .zoom button{width:44px;padding:0;font-size:20px;background:var(--bg)}
 .legend{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--bg) 92%,transparent);border-radius:8px;padding:8px 10px;font-size:13px;max-width:calc(100% - 80px)}
 .legend div{display:flex;gap:8px;align-items:center}
+.legend{max-height:calc(100% - 20px);overflow:auto}
+.legend .lgB{display:block}.legend .lgB>div{margin:2px 0}
+.lgT{min-height:32px;padding:4px 10px;font-size:13px;font-weight:600;border:0;background:none;display:flex;gap:6px;align-items:center;margin:-4px -6px 2px}
+.lgT::after{content:"▾";font-size:11px}.legend.shut .lgT::after{content:"▸"}.legend.shut .lgB{display:none}.legend.shut .lgT{margin:-4px -6px}
+@media(max-width:700px){.legend{font-size:12px;padding:6px 8px;left:6px;bottom:6px;max-width:calc(100% - 64px)}.legend .dot{width:10px;height:10px}
+.kpis{gap:6px 12px}.kpi.f b{font-size:20px}.kpis .arrow{display:none}.tools{gap:8px}.fig{height:62vh;min-height:380px}
+.zoom{right:6px;top:6px}.zoom button{width:40px;min-height:40px}.funnel{gap:8px 10px}.funnel .arrow{display:none}}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;display:none;white-space:nowrap}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px}
 .card{background:var(--panel);border-radius:10px;padding:16px;align-self:start}
@@ -110,7 +117,7 @@ details{margin-top:8px}summary{cursor:pointer;font-weight:600;min-height:44px;di
       <canvas id="cv"></canvas>
       <div class="load" id="load">Loading village data…</div>
       <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Show whole state" style="font-size:14px">All</button></div>
-      <div class="legend" id="legend"></div>
+      <div class="legend" id="legend"><button class="lgT" id="lgT" aria-expanded="true">Key</button><div class="lgB" id="lgB"></div></div>
       <div class="tip" id="tip"></div>
     </div>
     <aside class="card" id="card"><p class="note">Click a village on the map, pick one from the table below, or search by name.</p></aside>
@@ -299,13 +306,16 @@ function selectDistrict(d,keepView){const x=DS.get(d);if(!x)return;selD=d;
 function segChips(){document.querySelectorAll("#funnel .seg3").forEach(g=>{const k=g.dataset.k;
   g.querySelectorAll("button").forEach(b=>{const on=b.dataset.v===st.f[k];b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);
     b.onclick=()=>{st.f[k]=b.dataset.v;segChips();refresh()}})})}
+{const lg=$("legend"),t=$("lgT");const set=o=>{lg.classList.toggle("shut",!o);t.setAttribute("aria-expanded",o)};
+  set(!matchMedia("(max-width:700px)").matches);t.onclick=e=>{e.stopPropagation();set(lg.classList.contains("shut"))};
+  ["pointerdown","wheel"].forEach(ev=>lg.addEventListener(ev,e=>e.stopPropagation()))}
 function legend(){let h="";
-  if(st.view==="district"){$("legend").innerHTML=`<div style="gap:2px">${SEQ.map(c=>`<span class="dot" style="background:${c};width:28px"></span>`).join("")}</div><div style="justify-content:space-between"><span>&lt;50</span><span>District score (out of 100)</span><span>80+</span></div><div class="note">Labels show each district's score. Click a district for details.</div>`;return}
-  if(st.colour==="seg")h=SEG.slice(1).map(s=>`<div><span class="dot" style="background:var(${s[2]})"></span><span><b>${s[0]}</b> ${s[1]}</span></div>`).join("");
+  if(st.view==="district"){$("lgB").innerHTML=`<div style="gap:2px">${SEQ.map(c=>`<span class="dot" style="background:${c};width:28px"></span>`).join("")}</div><div style="justify-content:space-between"><span>&lt;50</span><span>District score (out of 100)</span><span>80+</span></div><div class="note">Labels show each district's score. Click a district for details.</div>`;return}
+  if(st.colour==="seg")h=`<div class="note" style="margin-bottom:2px">Population · Opportunity · Serviceability</div>`+SEG.slice(1).map((s,i)=>`<div><span class="dot" style="background:var(${s[2]})"></span><span><b>${s[0]}</b> ${["Large","Small"][i>>2&1]} · ${["High","Low"][i>>1&1]} · ${["Easy","Hard"][i&1]}</span></div>`).join("");
   else if(st.colour==="reviews")h=`<div><span class="dot" style="background:#1a9850"></span>Reviewed: looks right</div><div><span class="dot" style="background:#d7301f"></span>Reviewers say score too high</div><div><span class="dot" style="background:#2c7fb8"></span>Reviewers say score too low</div>`;
   else if(st.colour==="dscore")h=`<div style="gap:2px">${SEQ.map(c=>`<span class="dot" style="background:${c};width:28px"></span>`).join("")}</div><div style="justify-content:space-between"><span>&lt;50</span><span>District score</span><span>80+</span></div>`;
   else h=`<div style="gap:2px">${SEQ.map((c,i)=>`<span class="dot" style="background:${c};width:28px"></span>`).join("")}</div><div style="justify-content:space-between"><span>0</span><span>${esc($("colour").selectedOptions[0].text)} (percentile)</span><span>100</span></div>`;
-  $("legend").innerHTML=h+`<div class="note">Faded: outside your filters · <span class="dot" style="background:var(--ns);display:inline-block;vertical-align:-1px"></span> orange: not scored (uninhabited)</div>`}
+  $("lgB").innerHTML=h+`<div class="note">Faded: outside your filters · <span class="dot" style="background:var(--ns);display:inline-block;vertical-align:-1px"></span> orange: not scored (uninhabited)</div>`}
 
 const q=$("q"),hits=$("hits");
 q.oninput=()=>{const t=q.value.trim().toLowerCase();if(t.length<2){hits.hidden=true;return}
