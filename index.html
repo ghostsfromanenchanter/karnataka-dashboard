@@ -413,14 +413,22 @@ const csvq=x=>{const s=String(x??"");return /[",\n]/.test(s)?`"${s.replace(/"/g,
 function save(name,rows,msg){const blob=new Blob(["\ufeff"+rows.map(r=>r.map(csvq).join(",")).join("\n")],{type:"text/csv"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$(msg).textContent=""}
 $("dlRev").onclick=()=>save("village_reviews.csv",[["village_code","village","taluk","district","score","segment","verdict","note","saved_at"],...revDocs.map(r=>[r.code,r.name,r.taluk,r.district,r.score,r.segment,r.verdict,r.note,r.at])],"dlRevMsg");
-$("dlList").onclick=()=>save("villages_in_view.csv",[["state_rank","village_code","village","taluk","district","overall_score","tier","tier_description",
- "population_score","population_rank","opportunity_score","opportunity_rank","growth_score","growth_rank","development_score","development_rank",
- "serviceability_score","serviceability_rank","access_score","access_rank","connectivity_score","connectivity_rank",
- "people_2025","people_per_km2","km_to_town","km_to_haat_mandi","hamlets","night_light_per_built_ha","night_light_growth_pct","built_up_growth_2015_20_pct","local_roads_km_per_km2","main_roads_km_per_km2","share_of_weightings_in_top20pct"],
- ...inFilter().filter(v=>v.overall!=null).sort((a,b)=>a.rank-b.rank).map(v=>[v.rank,v.code,v.name,v.taluk,v.district,v.overall,SEG[v.seg][0],SEG[v.seg][1],
- v.population,v.rk_population,v.opportunity,v.rk_opportunity,v.p_growth,v.rk_p_growth,v.p_dev,v.rk_p_dev,
- v.serviceability,v.rk_serviceability,v.p_access,v.rk_p_access,v.p_conn,v.rk_p_conn,
- v.pop,v.density,v.town_km,v.market_km,v.habitations,v.nl_ha,v.nl_growth,v.built_growth,v.pmgsy_road,v.osm_road,v.stable])],"dlMsg");
+$("dlList").onclick=()=>save("villages_in_view.csv",[["state_rank","village_code","village","taluk","district","overall_score","tier","tier_description","share_of_weightings_in_top20pct",
+ "population_score","population_rank","population_people_2025","population_people_per_km2",
+ "opportunity_score","opportunity_rank",
+ "opportunity_growth_score","opportunity_growth_rank","opportunity_growth_built_up_growth_2015_20_pct","opportunity_growth_night_light_growth_pct",
+ "opportunity_development_score","opportunity_development_rank","opportunity_development_night_light_per_built_ha",
+ "serviceability_score","serviceability_rank",
+ "serviceability_access_score","serviceability_access_rank","serviceability_access_km_to_town","serviceability_access_km_to_haat_mandi","serviceability_access_hamlets",
+ "serviceability_connectivity_score","serviceability_connectivity_rank","serviceability_connectivity_local_roads_km_per_km2","serviceability_connectivity_main_roads_km_per_km2"],
+ ...inFilter().filter(v=>v.overall!=null).sort((a,b)=>a.rank-b.rank).map(v=>[v.rank,v.code,v.name,v.taluk,v.district,v.overall,SEG[v.seg][0],SEG[v.seg][1],v.stable,
+ v.population,v.rk_population,v.pop,v.density,
+ v.opportunity,v.rk_opportunity,
+ v.p_growth,v.rk_p_growth,v.built_growth,v.nl_growth,
+ v.p_dev,v.rk_p_dev,v.nl_ha,
+ v.serviceability,v.rk_serviceability,
+ v.p_access,v.rk_p_access,v.town_km,v.market_km,v.habitations,
+ v.p_conn,v.rk_p_conn,v.pmgsy_road,v.osm_road])],"dlMsg");
 
 /* ---- start ---- */
 (async()=>{try{
