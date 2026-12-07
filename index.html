@@ -188,6 +188,10 @@ function build(vj,sj){
     o.path=p;if(bx0<minx)minx=bx0;if(by0<miny)miny=by0;if(bx1>maxx)maxx=bx1;if(by1>maxy)maxy=by1;
     o.cx=(bx0+bx1)/2;o.cy=(by0+by1)/2;return o});
   BB=[minx,miny,maxx,maxy];
+  const scored=V.filter(v=>v.overall!=null);
+  for(const k of ["population","opportunity","serviceability","p_pop","p_growth","p_dev","p_access","p_conn"]){
+    const s=scored.filter(v=>v[k]!=null).sort((a,b)=>b[k]-a[k]);let r=0,last=null;
+    s.forEach((v,i)=>{if(v[k]!==last){r=i+1;last=v[k]}v["rk_"+k]=r})}
   V.forEach((v,i)=>{const[a,b,c,d]=v.bb;for(let gx=Math.floor(a*20);gx<=Math.floor(c*20);gx++)for(let gy=Math.floor(b*20);gy<=Math.floor(d*20);gy++)(grid[gx+","+gy]??=[]).push(i)});
 }
 
@@ -409,7 +413,14 @@ const csvq=x=>{const s=String(x??"");return /[",\n]/.test(s)?`"${s.replace(/"/g,
 function save(name,rows,msg){const blob=new Blob(["\ufeff"+rows.map(r=>r.map(csvq).join(",")).join("\n")],{type:"text/csv"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$(msg).textContent=""}
 $("dlRev").onclick=()=>save("village_reviews.csv",[["village_code","village","taluk","district","score","segment","verdict","note","saved_at"],...revDocs.map(r=>[r.code,r.name,r.taluk,r.district,r.score,r.segment,r.verdict,r.note,r.at])],"dlRevMsg");
-$("dlList").onclick=()=>save("villages_in_view.csv",[["rank","village_code","village","taluk","district","score","tier","tier_description","population_score","opportunity_score","serviceability_score","people_2025","town_km","market_km"],...inFilter().filter(v=>v.overall!=null).sort((a,b)=>a.rank-b.rank).map(v=>[v.rank,v.code,v.name,v.taluk,v.district,v.overall,SEG[v.seg][0],SEG[v.seg][1],v.population,v.opportunity,v.serviceability,v.pop,v.town_km,v.market_km])],"dlMsg");
+$("dlList").onclick=()=>save("villages_in_view.csv",[["state_rank","village_code","village","taluk","district","overall_score","tier","tier_description",
+ "population_score","population_rank","opportunity_score","opportunity_rank","growth_score","growth_rank","development_score","development_rank",
+ "serviceability_score","serviceability_rank","access_score","access_rank","connectivity_score","connectivity_rank",
+ "people_2025","people_per_km2","km_to_town","km_to_haat_mandi","hamlets","night_light_per_built_ha","night_light_growth_pct","built_up_growth_2015_20_pct","local_roads_km_per_km2","main_roads_km_per_km2","share_of_weightings_in_top20pct"],
+ ...inFilter().filter(v=>v.overall!=null).sort((a,b)=>a.rank-b.rank).map(v=>[v.rank,v.code,v.name,v.taluk,v.district,v.overall,SEG[v.seg][0],SEG[v.seg][1],
+ v.population,v.rk_population,v.opportunity,v.rk_opportunity,v.p_growth,v.rk_p_growth,v.p_dev,v.rk_p_dev,
+ v.serviceability,v.rk_serviceability,v.p_access,v.rk_p_access,v.p_conn,v.rk_p_conn,
+ v.pop,v.density,v.town_km,v.market_km,v.habitations,v.nl_ha,v.nl_growth,v.built_growth,v.pmgsy_road,v.osm_road,v.stable])],"dlMsg");
 
 /* ---- start ---- */
 (async()=>{try{
